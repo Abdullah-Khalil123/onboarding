@@ -1,0 +1,3 @@
+export const MEETING_DURATION_MINUTES = 30;
+
+export const MEETING_DURATION_LABEL = `${MEETING_DURATION_MINUTES} minutes`;
