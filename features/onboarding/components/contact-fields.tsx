@@ -1,7 +1,8 @@
 import { Controller, useFormContext } from "react-hook-form";
 
 import { NAME_MAX_LENGTH } from "../constants";
-import type { OnboardingValues } from "../schema";
+import type { ContactValues } from "../schema";
+import { ConsentField } from "./consent-field";
 import { PhoneField } from "./phone-field";
 import { TextField } from "./text-field";
 
@@ -10,7 +11,7 @@ export function ContactFields() {
     control,
     register,
     formState: { errors },
-  } = useFormContext<OnboardingValues>();
+  } = useFormContext<ContactValues>();
 
   return (
     <>
@@ -34,6 +35,11 @@ export function ContactFields() {
         render={({ field, fieldState }) => (
           <PhoneField {...field} error={fieldState.error} />
         )}
+      />
+      <Controller
+        control={control}
+        name="smsConsent"
+        render={({ field }) => <ConsentField {...field} />}
       />
     </>
   );

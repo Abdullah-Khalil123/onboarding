@@ -37,11 +37,11 @@ export function BookingConfirmation({
         <CardHeader>
           <CardTitle>
             <h2 ref={headingRef} tabIndex={-1}>
-              Time selected (demo)
+              Request saved
             </h2>
           </CardTitle>
           <CardDescription>
-            No meeting has been booked and no invite has been sent.
+            Your time is not confirmed yet, and no invite has been sent.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">

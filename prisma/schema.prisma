@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Declared in journey order. A lead's last step never moves back down this list.
+enum LeadStep {
+  contact
+  need
+  plan
+  usage
+  timing
+  source
+  completed
+
+  @@map("lead_step")
+}
+
+enum LeadStatus {
+  new
+  booked
+  follow_up
+  won
+  lost
+
+  @@map("lead_status")
+}
+
+enum BookingStatus {
+  requested
+  confirmed
+  cancelled
+
+  @@map("booking_status")
+}
+
+model Lead {
+  id             String     @id @default(uuid()) @db.Uuid
+  /// SHA-256 of the token in the visitor's cookie. The token itself is never stored.
+  tokenHash      String     @unique @map("token_hash")
+  fullName       String     @map("full_name")
+  email          String
+  phone          String
+  smsConsent     Boolean    @default(false) @map("sms_consent")
+  smsConsentAt   DateTime?  @map("sms_consent_at") @db.Timestamptz(3)
+  // Answers are plain text: the app validates the options, which may change.
+  need           String?
+  needDetails    String?    @map("need_details")
+  highlevelPlan  String?    @map("highlevel_plan")
+  highlevelUsage String?    @map("highlevel_usage")
+  startTime      String?    @map("start_time")
+  source         String?
+  lastStep       LeadStep   @default(contact) @map("last_step")
+  completedAt    DateTime?  @map("completed_at") @db.Timestamptz(3)
+  status         LeadStatus @default(new)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  booking        Booking?
+  notes          LeadNote[]
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([email])
+  @@map("leads")
+}
+
+model Booking {
+  id                  String        @id @default(uuid()) @db.Uuid
+  leadId              String        @unique @map("lead_id") @db.Uuid
+  lead                Lead          @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  startsAt            DateTime      @map("starts_at") @db.Timestamptz(3)
+  endsAt              DateTime      @map("ends_at") @db.Timestamptz(3)
+  /// The client's IANA time zone.
+  timeZone            String        @map("time_zone")
+  status              BookingStatus @default(requested)
+  attendanceConfirmed Boolean       @default(false) @map("attendance_confirmed")
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, startsAt])
+  @@map("bookings")
+}
+
+/// A team member who can sign in to the dashboard.
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  /// Always lowercase (also enforced by a check constraint in the migration).
+  email        String     @unique
+  name         String
+  passwordHash String     @map("password_hash")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  sessions     Session[]
+  notes        LeadNote[]
+
+  @@map("users")
+}
+
+model Session {
+  /// SHA-256 of the token in the user's cookie. The token itself is never stored.
+  tokenHash String   @id @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model LeadNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  leadId    String   @map("lead_id") @db.Uuid
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  /// Empty once the author's account is deleted: the note stays.
+  authorId  String?  @map("author_id") @db.Uuid
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([leadId, createdAt])
+  @@map("lead_notes")
+}
+
+/// Sign-in attempts for one email address within the current window.
+model LoginThrottle {
+  /// SHA-256 of the email, so addresses typed into the form are not kept.
+  emailHash       String   @id @map("email_hash")
+  attempts        Int
+  windowStartedAt DateTime @map("window_started_at") @db.Timestamptz(3)
+
+  @@index([windowStartedAt])
+  @@map("login_throttles")
+}

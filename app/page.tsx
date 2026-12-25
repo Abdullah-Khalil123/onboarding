@@ -1,20 +1,13 @@
 import { PageShell } from "@/components/layout/page-shell";
-import { StepIndicator } from "@/components/layout/step-indicator";
-import { Card, CardContent } from "@/components/ui/card";
-import { OnboardingForm } from "@/features/onboarding/components/onboarding-form";
+import { OnboardingFlow } from "@/features/onboarding/components/onboarding-flow";
 
 export default function Home() {
   return (
     <PageShell
-      title="Tell us about your project"
-      description="CRM services, web development or something custom. Share a few details, then continue to booking."
+      title="Let's sort out your next step"
+      description="ZeroDawn helps GoHighLevel users with onboarding, support, CRM builds, websites and custom solutions. Tell us where you need a hand, then pick a time to talk."
     >
-      <StepIndicator current="details" />
-      <Card>
-        <CardContent>
-          <OnboardingForm />
-        </CardContent>
-      </Card>
+      <OnboardingFlow />
     </PageShell>
   );
 }

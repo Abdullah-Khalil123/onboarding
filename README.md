@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ZeroDawn onboarding
 
-## Getting Started
+Contact details and a few questions (`/`), then a booking request (`/book`). The team signs in at `/login` to reach the dashboard (`/dashboard`). Next.js, Prisma and Postgres.
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Install PostgreSQL 17 and create a role and a database, once. In `psql` as the `postgres` superuser (`psql -U postgres -h localhost -p 5432`):
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```sql
+   CREATE ROLE your_user LOGIN CREATEDB;
+   \password your_user
+   CREATE DATABASE your_database OWNER your_user;
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+   `CREATEDB` is only needed by `yarn db:migrate`, which uses a temporary second database. Leave it out in production.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. Copy `.env.example` to `.env` and set `DATABASE_URL` to match.
+3. `yarn install` (on Node older than 22.18, add `--ignore-engines`). This also generates the Prisma client.
+4. `yarn db:deploy` applies the migrations.
+5. `yarn user:create` adds your first team account.
+6. `yarn dev`, then open [http://localhost:3000](http://localhost:3000).
 
-## Learn More
+## Team accounts
 
-To learn more about Next.js, take a look at the following resources:
+There is no sign-up page. `yarn user:create` adds an account, or resets the password of an existing one (which signs that person out everywhere). Run it in PowerShell or Command Prompt: some terminals, such as Git Bash, cannot hide the password as you type.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Sign-ins last 7 days. After 5 failed attempts for one email, further attempts are refused until 15 minutes after the first.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Database
 
-## Deploy on Vercel
+| Command            | What it does                                        |
+| ------------------ | --------------------------------------------------- |
+| `yarn db:migrate`  | Create and apply a migration after a schema change  |
+| `yarn db:deploy`   | Apply committed migrations                          |
+| `yarn db:generate` | Regenerate the Prisma client                        |
+| `yarn db:studio`   | Browse the data                                     |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The schema is in `prisma/schema.prisma`. Open tasks are in `TODO.md`.

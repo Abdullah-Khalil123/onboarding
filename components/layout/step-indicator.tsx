@@ -5,14 +5,22 @@ import { cn } from "@/lib/utils";
 /** The client journey, in order. Shared by the form and the booking page. */
 const STEPS = [
   { id: "details", label: "Your details" },
-  { id: "time", label: "Pick a time" },
-  { id: "confirmed", label: "Confirmed" },
+  { id: "questions", label: "Your business" },
+  { id: "time", label: "Book your call" },
 ] as const;
 
 export type StepId = (typeof STEPS)[number]["id"];
 
-export function StepIndicator({ current }: { current: StepId }) {
-  const currentIndex = STEPS.findIndex((step) => step.id === current);
+type StepIndicatorProps = {
+  /** "done" marks every step as completed. */
+  current: StepId | "done";
+};
+
+export function StepIndicator({ current }: StepIndicatorProps) {
+  const currentIndex =
+    current === "done"
+      ? STEPS.length
+      : STEPS.findIndex((step) => step.id === current);
 
   return (
     <nav aria-label="Progress">

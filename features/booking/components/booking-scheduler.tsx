@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 import { StepIndicator } from "@/components/layout/step-indicator";
+import { requestBooking, type BookingError } from "@/features/booking/actions";
 import { AnimatedView } from "@/features/booking/components/animated-view";
 import { BookingConfirmation } from "@/features/booking/components/booking-confirmation";
 import { SlotPicker } from "@/features/booking/components/slot-picker";
@@ -22,6 +23,9 @@ export function BookingScheduler() {
   const clock = useBrowserClock();
   const [selection, setSelection] = useState<Selection>();
   const [view, setView] = useState<View>("picking");
+  const [attending, setAttending] = useState(false);
+  const [error, setError] = useState<BookingError>();
+  const [pending, startTransition] = useTransition();
 
   if (!clock) {
     return (
@@ -36,9 +40,28 @@ export function BookingScheduler() {
 
   const confirmedSlot = view === "confirmed" ? selection?.slot : undefined;
 
+  function confirm(slot: TimeSlot, timeZone: string) {
+    setError(undefined);
+    startTransition(async () => {
+      try {
+        const result = await requestBooking({
+          start: slot.start.toISOString(),
+          timeZone,
+          attending: true,
+        });
+
+        if (result.ok) setView("confirmed");
+        else setError(result.error);
+      } catch {
+        // The request itself failed, for example because the connection dropped.
+        setError("failed");
+      }
+    });
+  }
+
   return (
     <div className="flex flex-col gap-6">
-      <StepIndicator current={confirmedSlot ? "confirmed" : "time"} />
+      <StepIndicator current={confirmedSlot ? "done" : "time"} />
       <AnimatedView viewKey={confirmedSlot ? "confirmation" : "picker"}>
         {confirmedSlot ? (
           <BookingConfirmation
@@ -62,13 +85,21 @@ export function BookingScheduler() {
             slots={selection?.slots}
             selectedSlot={selection?.slot}
             focusOnMount={view === "repicking"}
-            onSelectDate={(date) =>
-              setSelection(date && { date, slots: getAvailableSlots(date) })
-            }
-            onSelectSlot={(slot) =>
-              setSelection((current) => current && { ...current, slot })
-            }
-            onConfirm={() => setView("confirmed")}
+            attending={attending}
+            pending={pending}
+            error={error}
+            onAttendingChange={setAttending}
+            onSelectDate={(date) => {
+              setError(undefined);
+              setSelection(date && { date, slots: getAvailableSlots(date) });
+            }}
+            onSelectSlot={(slot) => {
+              setError(undefined);
+              setSelection((current) => current && { ...current, slot });
+            }}
+            onConfirm={() => {
+              if (selection?.slot) confirm(selection.slot, clock.timeZone);
+            }}
           />
         )}
       </AnimatedView>
