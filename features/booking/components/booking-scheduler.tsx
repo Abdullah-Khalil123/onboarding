@@ -1,57 +1,65 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { StepIndicator } from "@/components/layout/step-indicator";
 import { requestBooking, type BookingError } from "@/features/booking/actions";
 import { AnimatedView } from "@/features/booking/components/animated-view";
 import { BookingConfirmation } from "@/features/booking/components/booking-confirmation";
+import { BookingLoading } from "@/features/booking/components/booking-loading";
 import { SlotPicker } from "@/features/booking/components/slot-picker";
-import { getAvailableSlots } from "@/features/booking/sample-availability";
+import { SlotsUnavailable } from "@/features/booking/components/slots-unavailable";
 import type { TimeSlot } from "@/features/booking/types";
-import { useBrowserClock } from "@/features/booking/use-browser-clock";
+import { useBrowserTimeZone } from "@/features/booking/use-browser-time-zone";
 
-type Selection = {
-  date: Date;
-  slots: TimeSlot[];
-  slot?: TimeSlot;
+type Booked = {
+  slot: TimeSlot;
+  confirmed: boolean;
+  meetUrl: string | null;
 };
 
-type View = "picking" | "confirmed" | "repicking";
+type BookingSchedulerProps = {
+  /** Null if they could not be loaded. */
+  slots: TimeSlot[] | null;
+};
 
-export function BookingScheduler() {
-  const clock = useBrowserClock();
-  const [selection, setSelection] = useState<Selection>();
-  const [view, setView] = useState<View>("picking");
+export function BookingScheduler({ slots }: BookingSchedulerProps) {
+  const router = useRouter();
+  const timeZone = useBrowserTimeZone();
+  const [date, setDate] = useState<Date>();
+  const [slot, setSlot] = useState<TimeSlot>();
+  const [booked, setBooked] = useState<Booked>();
+  const [repicking, setRepicking] = useState(false);
   const [attending, setAttending] = useState(false);
   const [error, setError] = useState<BookingError>();
   const [pending, startTransition] = useTransition();
 
-  if (!clock) {
-    return (
-      <div className="flex flex-col gap-6">
-        <StepIndicator current="time" />
-        <p role="status" className="text-center text-sm text-muted-foreground">
-          Loading available times…
-        </p>
-      </div>
-    );
-  }
+  // Days are grouped by the visitor's own calendar, so wait for the browser.
+  if (!timeZone) return <BookingLoading />;
 
-  const confirmedSlot = view === "confirmed" ? selection?.slot : undefined;
-
-  function confirm(slot: TimeSlot, timeZone: string) {
+  function confirm(chosen: TimeSlot, zone: string) {
     setError(undefined);
     startTransition(async () => {
       try {
         const result = await requestBooking({
-          start: slot.start.toISOString(),
-          timeZone,
+          start: chosen.start.toISOString(),
+          timeZone: zone,
           attending: true,
         });
 
-        if (result.ok) setView("confirmed");
-        else setError(result.error);
+        if (result.ok) {
+          const { confirmed, meetUrl } = result;
+          setBooked({ slot: chosen, confirmed, meetUrl });
+          return;
+        }
+
+        setError(result.error);
+
+        if (result.error === "taken") {
+          setSlot(undefined);
+          router.refresh();
+        }
       } catch {
         // The request itself failed, for example because the connection dropped.
         setError("failed");
@@ -61,46 +69,44 @@ export function BookingScheduler() {
 
   return (
     <div className="flex flex-col gap-6">
-      <StepIndicator current={confirmedSlot ? "done" : "time"} />
-      <AnimatedView viewKey={confirmedSlot ? "confirmation" : "picker"}>
-        {confirmedSlot ? (
+      <StepIndicator current={booked ? "done" : "time"} />
+      <AnimatedView viewKey={booked ? "confirmation" : "picker"}>
+        {booked ? (
           <BookingConfirmation
-            slot={confirmedSlot}
-            timeZone={clock.timeZone}
+            {...booked}
+            timeZone={timeZone}
             onChooseAnother={() => {
-              if (!selection) return;
-              // Refresh the slots: some may have passed while confirming.
-              setSelection({
-                date: selection.date,
-                slots: getAvailableSlots(selection.date),
-              });
-              setView("repicking");
+              setBooked(undefined);
+              setSlot(undefined);
+              setRepicking(true);
+              // The booking just made has changed which times are open.
+              router.refresh();
             }}
           />
-        ) : (
+        ) : slots ? (
           <SlotPicker
-            today={clock.today}
-            timeZone={clock.timeZone}
-            selectedDate={selection?.date}
-            slots={selection?.slots}
-            selectedSlot={selection?.slot}
-            focusOnMount={view === "repicking"}
+            slots={slots}
+            timeZone={timeZone}
+            selectedDate={date}
+            chosenSlot={slot}
+            focusOnMount={repicking}
             attending={attending}
             pending={pending}
             error={error}
             onAttendingChange={setAttending}
-            onSelectDate={(date) => {
+            onSelectDate={(next) => {
               setError(undefined);
-              setSelection(date && { date, slots: getAvailableSlots(date) });
+              setSlot(undefined);
+              setDate(next);
             }}
-            onSelectSlot={(slot) => {
+            onSelectSlot={(next) => {
               setError(undefined);
-              setSelection((current) => current && { ...current, slot });
+              setSlot(next);
             }}
-            onConfirm={() => {
-              if (selection?.slot) confirm(selection.slot, clock.timeZone);
-            }}
+            onConfirm={(chosen) => confirm(chosen, timeZone)}
           />
+        ) : (
+          <SlotsUnavailable />
         )}
       </AnimatedView>
     </div>

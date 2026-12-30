@@ -46,20 +46,21 @@ Theme colours are CSS variables in `app/globals.css`.
 
 ## Booking calendar (custom, Google Calendar)
 
-`/book` offers sample times and saves the choice as a booking request. No calendar event or invite is created. Connecting Google Calendar must replace `features/booking/sample-availability.ts` and remove the notice about sample times.
+`/book` offers open times from the business's Google Calendar. Booking one creates an event with a Google Meet link, and Google emails the client the invite. Setup is in `README.md`.
 
 Decided:
 
 - Meetings are 30 minutes
-- The calendar belongs to a Google Workspace account
+- The calendar belongs to a personal Google account, reached through an "External" OAuth app published to production (which avoids the 7-day refresh token expiry of apps in "Testing")
 
 To do:
 
-- [ ] Decide the remaining booking rules: whose calendar, working days and hours, time zone, buffer between meetings, minimum notice, how far ahead clients can book
-- [ ] Create a Google Cloud project, enable the Google Calendar API, and create the OAuth app as "Internal" in the company's Google Workspace (this avoids the 7-day refresh token expiry of "External" apps in "Testing"). Create OAuth credentials for the account that owns the calendar. Keep secrets in `.env.local`, never in the repo
+- [x] Decide the remaining booking rules: working days and hours, time zone, buffer between meetings, minimum notice, how far ahead clients can book (`features/booking/rules.ts`)
+- [ ] Create a Google Cloud project, enable the Google Calendar API, publish the OAuth app and run `yarn calendar:connect` with the account that owns the calendar. Keep secrets in `.env`, never in the repo
 - [x] Build the date and time-slot picker with shadcn components in `features/booking/components/`
-- [ ] Server side in `features/booking/`: read busy times with the free/busy API and calculate open slots
-- [ ] On booking: re-check that the slot is still free, create the event with a Google Meet link, and have Google email the client an invite
-- [ ] Handle time zones (show the client's own), double bookings and Google API errors
+- [x] Server side in `features/booking/`: read busy times with the free/busy API and calculate open slots
+- [x] On booking: re-check that the slot is still free, create the event with a Google Meet link, and have Google email the client an invite
+- [x] Handle time zones (show the client's own), double bookings and Google API errors
 - [x] Pass the client's details from the form to the booking step without putting personal data in the URL (a token in an httpOnly cookie)
+- [ ] Add spam protection to booking before launch
 - [ ] Optional: branded confirmation emails

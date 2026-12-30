@@ -36,3 +36,21 @@ Sign-ins last 7 days. After 5 failed attempts for one email, further attempts ar
 | `yarn db:studio`   | Browse the data                                     |
 
 The schema is in `prisma/schema.prisma`. Open tasks are in `TODO.md`.
+
+## Google Calendar
+
+Bookings go into the business's own calendar, through one stored sign-in. Visitors never sign in to Google. Do this once, in [Google Cloud](https://console.cloud.google.com):
+
+1. Create a project and enable the **Google Calendar API**.
+2. Under **Google Auth Platform**, set up the app with the **External** audience, then publish it to **production**. While it is in **Testing**, sign-ins expire after 7 days.
+3. Under **Data Access**, add the two scopes `https://www.googleapis.com/auth/calendar.freebusy` and `https://www.googleapis.com/auth/calendar.events.owned`.
+4. Under **Clients**, create an OAuth client of type **Desktop app**.
+5. In `.env`, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_CALENDAR_ID` (in Google Calendar, under the calendar's settings, **Integrate calendar**). The signed-in account must own this calendar.
+6. Run `yarn calendar:connect`, open the address it prints and sign in. Google may warn that it has not verified the app: continue through **Advanced**. The command saves `GOOGLE_REFRESH_TOKEN` in `.env`.
+7. Restart `yarn dev`. Add the same `GOOGLE_*` variables to the admin app's `.env` and to the hosting environment.
+
+If Google stops accepting the sign-in (for example if access was removed, or it went unused for six months), run `yarn calendar:connect` again.
+
+Working days, hours, time zone, buffer, minimum notice and how far ahead clients can book are set in `features/booking/rules.ts`.
+
+`yarn test` runs the tests and `yarn typecheck` checks the types.

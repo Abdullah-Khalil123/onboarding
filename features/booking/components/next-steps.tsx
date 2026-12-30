@@ -29,7 +29,7 @@ export function NextSteps() {
         <CardTitle>
           <h2>What happens next</h2>
         </CardTitle>
-        <CardDescription>The plan once your time is confirmed. Nothing is sent automatically yet.</CardDescription>
+        <CardDescription>The plan once your time is confirmed.</CardDescription>
       </CardHeader>
       <CardContent>
         <ol>

@@ -12,9 +12,13 @@
     "db:deploy": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
-    "user:create": "tsx scripts/create-user.ts"
+    "user:create": "tsx scripts/create-user.ts",
+    "calendar:connect": "tsx scripts/connect-calendar.ts",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "tsx --test \"features/**/*.test.ts\""
   },
   "dependencies": {
+    "@date-fns/tz": "^1.5.0",
     "@hookform/resolvers": "^7.0.26",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",

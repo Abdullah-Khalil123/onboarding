@@ -7,6 +7,7 @@ const MESSAGES: Record<Exclude<BookingError, "no-lead">, string> = {
   invalid:
     "That time has passed or is not available. Choose another time and try again.",
   failed: "We could not save your request. Please try again.",
+  taken: "That time was just taken. Choose another one.",
 };
 
 export function BookingErrorMessage({ error }: { error: BookingError }) {

@@ -78,9 +78,15 @@ model Booking {
   timeZone            String        @map("time_zone")
   status              BookingStatus @default(requested)
   attendanceConfirmed Boolean       @default(false) @map("attendance_confirmed")
+  /// Set before the event is created, so it can name one that does not exist yet.
+  /// Cleared on cancelling, as Google never frees a used id.
+  googleEventId       String?       @unique @map("google_event_id")
+  meetUrl             String?       @map("meet_url")
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  // The migration also adds a unique index on startsAt for bookings that are not
+  // cancelled, which the Prisma schema cannot express.
   @@index([status, startsAt])
   @@map("bookings")
 }

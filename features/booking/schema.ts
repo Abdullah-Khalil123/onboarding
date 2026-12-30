@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const MAX_DAYS_AHEAD = 365;
+import { BOOKING_RULES } from "@/features/booking/rules";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function isIanaTimeZone(value: string): boolean {
@@ -22,7 +23,7 @@ export const bookingRequestSchema = z.object({
     .transform((value) => new Date(value))
     .refine((date) => {
       const wait = date.getTime() - Date.now();
-      return wait > 0 && wait <= MAX_DAYS_AHEAD * DAY_MS;
+      return wait > 0 && wait <= BOOKING_RULES.maxDaysAhead * DAY_MS;
     }),
   timeZone: z.string().max(64).refine(isIanaTimeZone),
   attending: z.literal(true),
